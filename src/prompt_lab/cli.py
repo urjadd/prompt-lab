@@ -1,5 +1,8 @@
 import argparse
 from prompt_lab.model import ModelConfig, get_model
+from pathlib import Path
+from datetime  import datetime
+import json
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -26,8 +29,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.command == "run":
-        with open(args.prompt, "r", encoding="utf-8") as f:
-            prompt_text = f.read()
+        prompt_text = Path(args.prompt).read_text(encoding = "utf-8")
 
         cfg = ModelConfig(temperature=args.temperature)
         model = get_model(cfg)
@@ -38,21 +40,33 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "sweep":
 
-        with open(args.prompt, 'r', encoding = 'utf - 8') as f:
-            prompt_text = f.read()
+        prompt_text = Path(args.prompt).read_text(encoding="utf-8")
 
-        temps = [t.strip() for t in args.temps.split(",") if t.strip()]
+        ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+        run_dir = Path("outputs") / "runs" /ts
+        run_dir.mkdir(parents= True, exist_ok = True)
+        temps = [float(t.strip()) for t in args.temps.split(",") if t.strip()]
 
         for t in temps:
             cfg = ModelConfig(temperature = t)
             model = get_model(cfg)
             response = model.generate(prompt_text, cfg)
+            out_path = run_dir / f"temp_{t:.1f}.txt"
+            out_path.write_text(response, encoding = 'utf-8') 
 
+            
             print("=" * 60)
             print(f"TEMPERATURE = {t}")
             print(response)
 
+        print(f"\nSaved run artifacts to: {run_dir}\n")
+        
+
+        summary = {"timestamp": ts, "prompt_path":args.prompt, "temps" : temps,"model_name": cfg.model_name}
+        (run_dir/"summary.json").write_text(json.dumps(summary, indent = 2), encoding='utf-8')
+
         return 0
+
 
     return 2
 
