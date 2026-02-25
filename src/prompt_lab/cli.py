@@ -21,6 +21,12 @@ def build_parser() -> argparse.ArgumentParser:
     sweep_p.add_argument("--prompt", default="prompts/hello.txt", help="Path to prompt file")
     sweep_p.add_argument("--temps", default="0.0,0.3,0.7,1.0", help="Comma-separated temperatures")
 
+    batch_p = sub.add_parser('batch', help='Run a batch of prompts(JSONL or glob files)')
+    batch_p.add_argument("--prompts", default = 'prompts/*.jsonl', help = 'Path to jsonl or glob files')
+    batch_p.add_argument("--temps", default='0.0,0.3,0.7', help = 'Comma-separated temperatures')
+    #batch_p.set_defaults(func = cmd_batch)
+
+
     return parser
 
 
@@ -38,7 +44,7 @@ def main(argv: list[str] | None = None) -> int:
         print(response)
         return 0
 
-    if args.command == "sweep":
+    elif args.command == "sweep":
 
         prompt_text = Path(args.prompt).read_text(encoding="utf-8")
 
@@ -60,15 +66,34 @@ def main(argv: list[str] | None = None) -> int:
             print(response)
 
         print(f"\nSaved run artifacts to: {run_dir}\n")
-        
+
 
         summary = {"timestamp": ts, "prompt_path":args.prompt, "temps" : temps,"model_name": cfg.model_name}
         (run_dir/"summary.json").write_text(json.dumps(summary, indent = 2), encoding='utf-8')
 
         return 0
 
+        
 
-    return 2
+    elif args.command == 'batch':
+        print('this is working')
+    
+        temps = [float(t.strip()) for t in args.temps.split(",") if t.strip()]
+
+        ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+        run_dir = Path("outputs") / "runs" /ts / "batch"
+        run_dir.mkdir(parents= True, exist_ok = True)
+
+        print(f"Batch run: temps: {temps}")
+        print(f"Output: {run_dir}")
+
+        return 0
+        
+
+    else:
+
+
+        return 2
 
 
 if __name__ == "__main__":

@@ -1,0 +1,5 @@
+[MOCK:mock] temp = 0.3 max_tokens = 256PROMPT: 
+Write 3 bullet points about why unit tests matter.
+
+RESPONSEL 
+This is a mock response.

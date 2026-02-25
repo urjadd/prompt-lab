@@ -1,0 +1,10 @@
+{
+  "timestamp": "20260224_202613",
+  "prompt_path": "prompts/hello.txt",
+  "temps": [
+    0.0,
+    0.3,
+    0.6
+  ],
+  "model_name": "mock"
+}
