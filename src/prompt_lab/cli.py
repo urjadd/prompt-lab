@@ -2,6 +2,7 @@ import argparse
 from prompt_lab.model import ModelConfig, get_model
 from pathlib import Path
 from datetime  import datetime
+import glob
 import json
 
 
@@ -83,6 +84,38 @@ def main(argv: list[str] | None = None) -> int:
         ts = datetime.now().strftime("%Y%m%d_%H%M%S")
         run_dir = Path("outputs") / "runs" /ts / "batch"
         run_dir.mkdir(parents= True, exist_ok = True)
+
+        pattern = args.prompts
+        p = Path(pattern)
+
+        if p.exists() and p.is_file():
+            prompt_paths = [p]
+        else: 
+            matches = glob.glob(pattern, recursive = True)
+            prompt_paths= [Path(m) for m in matches]
+
+        if not prompt_paths:
+            raise FileNotFoundError(f"no prompt files found for: {args.prompts}")
+
+        print(f"Found {len(prompt_paths)} prompt file(s)")
+        for p in prompt_paths:
+            print(f"- {p}")
+
+        prompts = []
+        for path in prompt_paths:
+            with path.open('r', encoding= "utf-8") as f:
+                for i,line in enumerate(f, start= 1):
+                    line = line.strip() 
+                    if not line:
+                        continue
+                    obj = json.loads(line)
+                    text = obj.get("text","").strip()
+                    name = (obj.get("name") or f"{path.stem}_{i}").strip()
+                    if not text:
+                        raise ValueError(f"{path}:{i} missing/empty 'text'") 
+                    prompts.append({"name": name, "text": text})
+        
+        print(f"loaded {len(prompts)} prompt(s) from JSONL")
 
         print(f"Batch run: temps: {temps}")
         print(f"Output: {run_dir}")
